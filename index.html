@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Which Buffett? 🍹💰</title>
+    <meta name="description" content="Warren or Jimmy? Take the ultimate Buffett quote quiz!">
+    <meta property="og:title" content="Which Buffett? 🍹💰">
+    <meta property="og:description" content="Warren or Jimmy? 17 quotes. One very important question.">
+    <style>
+        :root {
+            --jimmy:      #FF6B35;
+            --jimmy-mid:  #FF8C60;
+            --jimmy-teal: #4ECDC4;
+            --warren:     #1B2A4A;
+            --warren-mid: #2D4A7A;
+            --warren-gold:#C8A951;
+            --correct:    #27AE60;
+            --wrong:      #E74C3C;
+            --bg:         #FFF9F0;
+            --shadow:     0 4px 24px rgba(0,0,0,0.10);
+            --radius:     20px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Georgia, 'Times New Roman', serif;
+            background: var(--bg);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── CONFETTI ── */
+        #confetti {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999; overflow: hidden;
+        }
+        .cp {
+            position: absolute; top: -20px; border-radius: 2px;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* ── HEADER ── */
+        .quiz-header {
+            background: linear-gradient(135deg, var(--jimmy) 0%, #FF9A5C 30%, var(--jimmy-teal) 65%, var(--warren) 100%);
+            color: white; text-align: center;
+            padding: 2rem 1rem 3rem; position: relative;
+        }
+        .quiz-header::after {
+            content: '';
+            position: absolute; bottom: -22px; left: 0; right: 0; height: 44px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 44'%3E%3Cpath d='M0,22 Q300,0 600,22 Q900,44 1200,22 L1200,44 L0,44 Z' fill='%23FFF9F0'/%3E%3C/svg%3E") center/cover no-repeat;
+        }
+        .quiz-header h1 { font-size: clamp(2rem, 6vw, 3.5rem); text-shadow: 2px 3px 8px rgba(0,0,0,0.25); }
+        .quiz-header p  { font-size: clamp(0.85rem, 2.5vw, 1.05rem); margin-top: 0.4rem; opacity: 0.9; font-style: italic; }
+
+        /* ── PROGRESS ── */
+        .progress-section {
+            max-width: 860px; margin: 2.5rem auto 0; padding: 0 1.5rem;
+        }
+        .progress-top {
+            display: flex; justify-content: space-between;
+            font-size: 0.88rem; color: #777; font-family: system-ui, sans-serif;
+            margin-bottom: 0.5rem;
+        }
+        .progress-track {
+            height: 10px; background: #E0D5C8; border-radius: 10px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--jimmy), var(--warren-gold));
+            border-radius: 10px; transition: width 0.4s ease;
+        }
+        .progress-dots {
+            display: flex; gap: 5px; flex-wrap: wrap;
+            justify-content: center; margin-top: 0.65rem;
+        }
+        .dot {
+            width: 13px; height: 13px; border-radius: 50%;
+            background: #E0D5C8; transition: background 0.3s;
+            border: 2px solid transparent;
+        }
+        .dot-correct  { background: var(--correct); }
+        .dot-wrong    { background: var(--wrong); }
+        .dot-current  { background: var(--warren-gold); border-color: #A08030; }
+
+        /* ── MAIN WRAP ── */
+        .quiz-wrap {
+            max-width: 860px; margin: 2rem auto;
+            padding: 0 1rem 4rem;
+        }
+
+        /* ── QUOTE CARD ── */
+        .quote-card {
+            background: white; border-radius: var(--radius);
+            padding: 2rem 2.5rem; box-shadow: var(--shadow);
+            text-align: center; margin-bottom: 1.25rem;
+        }
+        .q-mark {
+            font-size: 5.5rem; line-height: 0.55; color: #F0E6D3;
+            font-family: Georgia, serif; display: block; margin-bottom: 0.6rem;
+        }
+        .q-text {
+            font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+            line-height: 1.65; font-style: italic; color: #2C3E50;
+            max-width: 680px; margin: 0 auto;
+        }
+
+        /* ── INSTRUCTION ── */
+        .instruction {
+            text-align: center;
+            font-family: system-ui, sans-serif; font-size: 0.9rem;
+            color: #999; margin-bottom: 1.1rem; letter-spacing: 0.04em;
+        }
+
+        /* ── CHOICE GRID ── */
+        .choices {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;
+        }
+        @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } }
+
+        /* ── CHOICE CARD ── */
+        .choice {
+            border-radius: var(--radius); overflow: hidden;
+            cursor: pointer; box-shadow: var(--shadow);
+            border: 3px solid transparent; background: white;
+            transition: transform 0.18s, box-shadow 0.18s;
+            user-select: none;
+        }
+        .choice:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 14px 36px rgba(0,0,0,0.14);
+        }
+        .choice:active { transform: scale(0.97); }
+        .choice.answered { cursor: default; }
+        .choice.answered:hover { transform: none; box-shadow: var(--shadow); }
+
+        .choice.correct-pick {
+            border-color: var(--correct);
+            box-shadow: 0 0 0 3px var(--correct), 0 8px 24px rgba(39,174,96,0.2);
+        }
+        .choice.wrong-pick {
+            border-color: var(--wrong);
+            box-shadow: 0 0 0 3px var(--wrong), 0 8px 24px rgba(231,76,60,0.2);
+            animation: shake 0.45s ease;
+        }
+        .choice.reveal-correct {
+            border-color: var(--correct); opacity: 0.88;
+        }
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20% { transform: translateX(-9px); }
+            40% { transform: translateX(9px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        /* Photo */
+        .photo-wrap {
+            position: relative; aspect-ratio: 4/3; overflow: hidden;
+        }
+        .choice.jimmy  .photo-wrap { background: linear-gradient(135deg, #FF6B35, #4ECDC4); }
+        .choice.warren .photo-wrap { background: linear-gradient(135deg, #1B2A4A, #C8A951); }
+
+        .choice-img {
+            width: 100%; height: 100%;
+            object-fit: cover; object-position: top center;
+            display: block; transition: filter 0.3s;
+        }
+        .choice.answered .choice-img { filter: brightness(0.65); }
+        .img-fallback {
+            width: 100%; height: 100%;
+            display: none; align-items: center; justify-content: center;
+            font-size: 5rem;
+        }
+        .photo-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 4.5rem;
+        }
+
+        /* Choice info bar */
+        .choice-info { padding: 0.9rem 1.2rem; }
+        .choice.jimmy  .choice-info { background: linear-gradient(135deg, #FF6B35, #FF8C60); color: white; }
+        .choice.warren .choice-info { background: linear-gradient(135deg, #1B2A4A, #2D4A7A); color: white; }
+        .choice-name    { font-size: 1.1rem; font-weight: bold; }
+        .choice-tagline {
+            font-size: 0.82rem; font-family: system-ui, sans-serif;
+            opacity: 0.9; margin-top: 0.15rem;
+        }
+
+        /* ── FEEDBACK BOX ── */
+        .feedback-box {
+            margin-top: 1.4rem; padding: 1.4rem 2rem;
+            border-radius: var(--radius); background: white;
+            box-shadow: var(--shadow);
+            animation: slideUp 0.35s ease;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .feedback-box.correct { border-left: 5px solid var(--correct); }
+        .feedback-box.wrong   { border-left: 5px solid var(--wrong); }
+
+        .fb-verdict {
+            font-size: 1.35rem; font-weight: bold; margin-bottom: 0.2rem;
+        }
+        .feedback-box.correct .fb-verdict { color: var(--correct); }
+        .feedback-box.wrong   .fb-verdict { color: var(--wrong); }
+
+        .fb-author  {
+            font-family: system-ui, sans-serif; font-size: 0.95rem;
+            color: #555; margin-bottom: 0.7rem;
+        }
+        .fb-context {
+            font-family: system-ui, sans-serif; font-size: 0.93rem;
+            line-height: 1.6; color: #333; margin-bottom: 0.65rem;
+        }
+        .fb-source  {
+            font-family: system-ui, sans-serif; font-size: 0.78rem;
+            color: #999; font-style: italic;
+        }
+
+        /* ── NEXT BUTTON ── */
+        .next-btn {
+            display: block; width: 100%; max-width: 300px;
+            margin: 1.5rem auto 0; padding: 0.85rem 2rem;
+            background: linear-gradient(135deg, var(--jimmy), var(--warren-gold));
+            color: white; border: none; border-radius: 50px;
+            font-size: 1.05rem; font-family: Georgia, serif;
+            font-style: italic; cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+        }
+        .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .next-btn:active { transform: scale(0.97); }
+
+        /* ── ATTRIBUTION ── */
+        .attr {
+            text-align: center; font-size: 0.68rem; color: #BBB;
+            font-family: system-ui, sans-serif;
+            max-width: 860px; margin: 0 auto; padding: 0 1rem 2.5rem;
+        }
+        .attr a { color: #BBB; }
+
+        /* ── DONE SCREEN ── */
+        .done-header {
+            background: linear-gradient(270deg, #1B2A4A, #FF6B35, #4ECDC4, #C8A951);
+            background-size: 400% 400%;
+            animation: shimmer 6s ease infinite;
+            color: white; text-align: center;
+            padding: 3rem 1rem 4rem; position: relative;
+        }
+        @keyframes shimmer {
+            0%  { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100%{ background-position: 0% 50%; }
+        }
+        .done-header::after {
+            content: '';
+            position: absolute; bottom: -22px; left: 0; right: 0; height: 44px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 44'%3E%3Cpath d='M0,22 Q300,0 600,22 Q900,44 1200,22 L1200,44 L0,44 Z' fill='%23FFF9F0'/%3E%3C/svg%3E") center/cover no-repeat;
+        }
+        .done-title    { font-size: clamp(1.8rem, 5vw, 3rem); text-shadow: 2px 3px 8px rgba(0,0,0,0.3); }
+        .done-subtitle { font-size: 1rem; opacity: 0.9; margin-top: 0.4rem; font-style: italic; }
+
+        .done-wrap {
+            max-width: 680px; margin: 2.5rem auto;
+            padding: 0 1rem 4rem; text-align: center;
+        }
+        .score-display {
+            font-size: clamp(4rem, 12vw, 7rem);
+            font-weight: bold; font-family: Georgia, serif; line-height: 1;
+            background: linear-gradient(135deg, var(--jimmy), var(--warren-gold));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text; margin: 1.5rem 0 0.4rem;
+        }
+        .score-label {
+            font-family: system-ui, sans-serif; font-size: 0.95rem; color: #888;
+            margin-bottom: 1.2rem;
+        }
+        .rating-msg    { font-size: 1.45rem; color: #2C3E50; margin-bottom: 0.6rem; }
+        .rating-detail {
+            font-family: system-ui, sans-serif; font-size: 0.95rem;
+            color: #555; margin-bottom: 2rem; line-height: 1.55;
+        }
+
+        /* Answer chips */
+        .answers-grid {
+            display: flex; flex-wrap: wrap; gap: 7px;
+            justify-content: center; margin-bottom: 2rem;
+        }
+        .answer-chip {
+            display: flex; align-items: center; gap: 3px;
+            padding: 4px 10px; border-radius: 20px;
+            font-family: system-ui, sans-serif; font-size: 0.78rem; font-weight: 600;
+            cursor: default;
+        }
+        .answer-chip.right { background: #D5F5E3; color: var(--correct); }
+        .answer-chip.wrong { background: #FADBD8; color: var(--wrong); }
+
+        /* Share text */
+        .share-text-box {
+            background: white; border: 2px dashed var(--warren-gold);
+            border-radius: 12px; padding: 1rem 1.5rem;
+            font-family: system-ui, sans-serif; font-size: 0.88rem; color: #555;
+            text-align: left; margin-bottom: 1.25rem; line-height: 1.55;
+        }
+
+        /* Done buttons */
+        .done-btns {
+            display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .share-btn, .replay-btn {
+            padding: 0.85rem 2rem; border-radius: 50px;
+            font-size: 1rem; font-family: Georgia, serif; font-style: italic;
+            cursor: pointer; border: none;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+        .share-btn  { background: linear-gradient(135deg, var(--jimmy), var(--warren-gold)); color: white; }
+        .replay-btn { background: white; color: var(--warren); border: 2px solid var(--warren); }
+        .share-btn:hover, .replay-btn:hover {
+            transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+        }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 2rem; left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: var(--warren); color: white;
+            padding: 0.7rem 1.5rem; border-radius: 50px;
+            font-family: system-ui, sans-serif; font-size: 0.9rem;
+            transition: transform 0.35s ease; z-index: 10000;
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+<div id="confetti"></div>
+<div id="root"></div>
+<div id="toast"></div>
+
+<script>
+// ─── PHOTOS ────────────────────────────────────────────────────────────────
+const JIMMY_IMG  = 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Jimmy_buffett_2003.jpg/400px-Jimmy_buffett_2003.jpg';
+const WARREN_IMG = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Warren_Buffett_KU_Visit.jpg/400px-Warren_Buffett_KU_Visit.jpg';
+
+// ─── QUIZ DATA ─────────────────────────────────────────────────────────────
+const Q = [
+  {
+    text: "Only when the tide goes out do you discover who's been swimming naked.",
+    who: 'warren',
+    ctx: 'Warren dropped this in his <strong>2007 Berkshire Hathaway annual letter</strong> — prophetically, just months before the 2008 financial crisis. "Swimming naked" = taking reckless risks when times are good. Half of Wall Street was about to get very cold.',
+    src: 'Berkshire Hathaway Annual Letter, 2007'
+  },
+  {
+    text: 'If life gives you limes, make margaritas.',
+    who: 'jimmy',
+    ctx: 'From Jimmy\'s <strong>"Tales from Margaritaville"</strong> (1993) — a tropical remix of the "when life gives you lemons" classic. Warren probably would\'ve said "diversify your lime exposure and reinvest the pulp."',
+    src: 'Tales from Margaritaville, 1993'
+  },
+  {
+    text: 'It takes 20 years to build a reputation and five minutes to ruin it.',
+    who: 'warren',
+    ctx: 'Classic Oracle wisdom, repeated to Berkshire managers for decades. The full quote ends: <em>"If you think about that, you\'ll do things differently."</em> He\'s been right every single time someone ignored it.',
+    src: 'Berkshire Hathaway Annual Meetings (various years)'
+  },
+  {
+    text: 'Breathe in, breathe out, move on.',
+    who: 'jimmy',
+    ctx: 'Title track from Jimmy\'s <strong>2006 album "Take the Weather with You,"</strong> written as a meditation on resilience after Hurricane Katrina devastated the Gulf Coast. Five words. Perfect philosophy.',
+    src: '"Breathe In, Breathe Out, Move On," 2006'
+  },
+  {
+    text: "I always knew I was going to be rich. I don't think I ever doubted it for a minute.",
+    who: 'warren',
+    ctx: 'Warren bought his first stock at <strong>age 11</strong>, filed his first tax return at 13, and crossed $1 million by 30. This isn\'t arrogance — it\'s just data. Also: he delivered newspapers in a Rolls-Royce at age 13 because compound interest never sleeps.',
+    src: 'Warren Buffett, various interviews'
+  },
+  {
+    text: 'Life is much more manageable when thought of as a scavenger hunt as opposed to a surprise party.',
+    who: 'jimmy',
+    ctx: 'From Jimmy\'s memoir <strong>"A Pirate Looks at Fifty"</strong> (1998). He drove to Key West broke with $500 and a guitar and figured the rest out. Classic scavenger hunt energy. Warren read 500 pages a day to prepare for every surprise.',
+    src: 'A Pirate Looks at Fifty, 1998'
+  },
+  {
+    text: "Risk comes from not knowing what you're doing.",
+    who: 'warren',
+    ctx: 'The Oracle\'s investing north star. Warren reportedly reads <strong>500–1,000 pages per day</strong> and studies companies for years before buying a single share. Ignorance is the real danger. Margaritas are just the fun kind of risk.',
+    src: 'Warren Buffett, various interviews'
+  },
+  {
+    text: "If you're in the luckiest 1% of humanity, you owe it to the rest of humanity to think about the other 99%.",
+    who: 'warren',
+    ctx: 'Warren signed <strong>The Giving Pledge</strong> in 2010, committing to give away 99%+ of his fortune. He\'s donated tens of billions to the Gates Foundation and beyond. Turns out the Oracle practices exactly what he preaches.',
+    src: 'Warren Buffett, The Giving Pledge, 2010'
+  },
+  {
+    text: "Humor has bailed me out of more tight situations than I can think of. If you go with your instincts and keep your humor, creativity follows. With luck, success comes, too.",
+    who: 'jimmy',
+    ctx: 'The man accidentally added an extra lyric in a live version of <strong>"Margaritaville"</strong> and kept it because the crowd loved it. Humor + instinct eventually became Margaritaville Hotels, a restaurant empire, and a Sirius XM channel. Not bad for a misfire.',
+    src: 'Jimmy Buffett, interview'
+  },
+  {
+    text: "The difference between successful people and really successful people is that really successful people say no to almost everything.",
+    who: 'warren',
+    ctx: 'Warren\'s calendar is famously <strong>nearly empty by design</strong>. His longtime pilot once noted that Buffett could\'ve had 10x the meetings — he chose not to. His superpower isn\'t finding opportunities. It\'s resisting them.',
+    src: 'Warren Buffett (attributed)'
+  },
+  {
+    text: "Some of it's magic and some of it's tragic but I had a good life all the way.",
+    who: 'jimmy',
+    ctx: 'From <strong>"He Went to Paris"</strong> (1973) — a beautiful story-song about an old man\'s bittersweet journey through love, war, loss, and the sea. One of Jimmy\'s most emotionally resonant songs. It\'s been stuck in people\'s heads since the Nixon administration.',
+    src: '"He Went to Paris," 1973'
+  },
+  {
+    text: "The big question about how people behave is whether they've got an Inner Scorecard or an Outer Scorecard. It helps if you can be satisfied with an Inner Scorecard.",
+    who: 'warren',
+    ctx: 'Warren learned this from his father <strong>Howard Buffett</strong>. The test: "Would you rather be the world\'s best lover but known as the worst, or the worst lover but known as the best?" Warren answered without hesitation. He\'s been running on Inner Scorecard since approximately 1950.',
+    src: 'Warren Buffett, shareholder letters and interviews'
+  },
+  {
+    text: "Be a good reader, because then you don't have to be a conversationalist to be knowledgeable. I'm shy.",
+    who: 'jimmy',
+    ctx: 'From a <strong>Men\'s Journal interview</strong>. The man who\'s entertained millions of Parrotheads considers himself shy. Reading is his social hack. (Warren Buffett also reads obsessively — so if you guessed wrong, you\'re in good company. Both Buffetts: secretly just bookworms with excellent PR.)',
+    src: "Jimmy Buffett, Men's Journal"
+  },
+  {
+    text: "If you don't find a way to make money while you sleep, you will work until you die.",
+    who: 'warren',
+    ctx: 'The Gospel of <strong>Compound Interest</strong> according to Saint Warren. He started investing at 11 and has been earning while sleeping since approximately 7th grade. Berkshire Hathaway: making money in every time zone, simultaneously, since 1965.',
+    src: 'Warren Buffett (widely attributed)'
+  },
+  {
+    text: "People who think too much before they act don't act too much.",
+    who: 'jimmy',
+    ctx: 'Pure <strong>Key West philosophy</strong>. Jimmy quit a radio announcer job, drove south with no plan, and built an entire musical universe out of flip-flops and frozen drinks. Analysis paralysis is a strictly landlocked condition. Warren uses a legal pad. Jimmy used a compass and a vibe.',
+    src: 'Jimmy Buffett (attributed)'
+  },
+  {
+    text: "Someone's sitting in the shade today because someone planted a tree a long time ago.",
+    who: 'warren',
+    ctx: 'One of Warren\'s most beloved quotes on <strong>long-term thinking</strong>. Berkshire Hathaway is now a ~$900 billion company — a very large tree, planted patiently over 60+ years of quiet compounding. We\'re all sitting in the shade. Jimmy planted a lime tree and made margaritas.',
+    src: 'Warren Buffett (widely attributed)'
+  },
+  {
+    text: "Quitting doesn't enter my mind.",
+    who: 'jimmy',
+    ctx: 'Jimmy kept <strong>recording, touring, and writing</strong> until the very end. His final studio album, <em>"Equal Strain on All Parts,"</em> was released in June 2023 — just three months before his death in September 2023 at age 76. He never stopped. He just moved on.',
+    src: 'Jimmy Buffett (attributed)'
+  }
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let answers = []; // 'jimmy' | 'warren'
+let phase   = 'quiz'; // 'quiz' | 'feedback' | 'done'
+let lastOK  = false;
+
+// ─── URL SYNC ──────────────────────────────────────────────────────────────
+function encode(arr) { return arr.map(a => a === 'jimmy' ? 'J' : 'W').join(''); }
+
+function decode(s) {
+    return s.split('').filter(c => c==='J'||c==='W').map(c => c==='J'?'jimmy':'warren');
+}
+
+function saveURL() {
+    const h = encode(answers);
+    window.history.replaceState(null, '', h ? '#' + h : window.location.pathname);
+}
+
+function loadURL() {
+    const h = window.location.hash.slice(1);
+    if (h) {
+        answers = decode(h).slice(0, Q.length);
+        if (answers.length >= Q.length) phase = 'done';
+    }
+}
+
+function score() { return answers.filter((a, i) => a === Q[i].who).length; }
+
+// ─── HANDLERS ──────────────────────────────────────────────────────────────
+function handleAnswer(choice) {
+    if (phase !== 'quiz') return;
+    const qi = answers.length;
+    lastOK = (choice === Q[qi].who);
+    answers.push(choice);
+    saveURL();
+    phase = 'feedback';
+    render();
+    if (lastOK) boom();
+}
+
+function nextQ() {
+    if (answers.length >= Q.length) { phase = 'done'; boom(); }
+    else { phase = 'quiz'; }
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function replay() {
+    answers = []; phase = 'quiz';
+    window.history.replaceState(null, '', window.location.pathname);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── SHARE ─────────────────────────────────────────────────────────────────
+function shareResult() {
+    const s = score(), t = Q.length;
+    const text = `🍹💰 I got ${s} of ${t} right on "Which Buffett?"\nJimmy or Warren — can you beat me?\n${window.location.href}`;
+    if (navigator.share) {
+        navigator.share({ title: 'Which Buffett?', text }).catch(() => copyText(text));
+    } else {
+        copyText(text);
+    }
+}
+
+function copyText(text) {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => toast('✓ Copied to clipboard!'));
+    } else {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta);
+        ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        toast('✓ Copied to clipboard!');
+    }
+}
+
+function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ─── CONFETTI ──────────────────────────────────────────────────────────────
+function boom() {
+    const c = document.getElementById('confetti');
+    const cols = ['#FF6B35','#4ECDC4','#C8A951','#27AE60','#FF6B6B','#FFE66D','#1B2A4A','#ffffff'];
+    for (let i = 0; i < 70; i++) {
+        const p = document.createElement('div');
+        p.className = 'cp';
+        const size = 7 + Math.floor(Math.random() * 10);
+        p.style.cssText = [
+            `left:${(Math.random()*110-5).toFixed(1)}%`,
+            `background:${cols[Math.floor(Math.random()*cols.length)]}`,
+            `animation-delay:${(Math.random()*0.7).toFixed(2)}s`,
+            `animation-duration:${(0.9+Math.random()*1.4).toFixed(2)}s`,
+            `width:${size}px`, `height:${size}px`,
+            `border-radius:${Math.random()>0.4?'50%':'3px'}`,
+            `opacity:${(0.7+Math.random()*0.3).toFixed(2)}`
+        ].join(';');
+        c.appendChild(p);
+    }
+    setTimeout(() => { c.innerHTML = ''; }, 3000);
+}
+
+// ─── RATING ────────────────────────────────────────────────────────────────
+function rating(s, t) {
+    const p = s / t;
+    if (p === 1)   return { e:'🏆', m:'PERFECT SCORE!', d:"You might actually be a Buffett. Or you have an extremely niche set of trivia superpowers. Either way — respect." };
+    if (p >= 0.88) return { e:'🌟', m:'Outstanding!', d:"You've clearly spent quality time in both Margaritaville AND Omaha. The two Buffetts would be proud. Possibly confused." };
+    if (p >= 0.76) return { e:'🎯', m:'Very impressive!', d:"A certified Buffett-ologist. You can distinguish the Oracle of Omaha from the Troubadour of the Tropics. Not everyone can say that." };
+    if (p >= 0.60) return { e:'👍', m:'Pretty solid!', d:"You know your Buffetts... mostly. A few sneaky ones got you, but that's allowed. Both of them are famously quotable." };
+    if (p >= 0.47) return { e:'🤷', m:"Could've been worse!", d:"Roughly a coin flip. In your defense, these two are genuinely confusing. Both wise, both wildly successful. Both named Buffett." };
+    if (p >= 0.30) return { e:'🍹', m:'Uh oh.', d:"Stick to margaritas. Maybe read a shareholder letter. Or a beachside memoir. Or both. There's no shame in starting over." };
+    return           { e:'😅', m:'Oh dear.',  d:"Did you guess backwards on purpose? Bold strategy. Either way, the quiz is right there — redemption awaits." };
+}
+
+// ─── HTML BUILDERS ─────────────────────────────────────────────────────────
+function photoHtml(who) {
+    const src     = who === 'jimmy' ? JIMMY_IMG : WARREN_IMG;
+    const alt     = who === 'jimmy' ? 'Jimmy Buffett' : 'Warren Buffett';
+    const fallback= who === 'jimmy' ? '🎸' : '🧐';
+    return `<img src="${src}" alt="${alt}" class="choice-img"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            <div class="img-fallback">${fallback}</div>`;
+}
+
+function choiceCard(who, qi) {
+    const isJimmy = who === 'jimmy';
+    const name    = isJimmy ? 'Jimmy Buffett' : 'Warren Buffett';
+    const tagline = isJimmy ? '🍹 The Margarita Maven' : '💰 The Oracle of Omaha';
+
+    const isFB    = phase === 'feedback';
+    const picked  = isFB ? answers[qi] : null;
+    const correct = Q[qi].who;
+
+    let cls = '', overlay = '';
+    if (isFB) {
+        const wasPicked = picked === who;
+        const isRight   = correct === who;
+        if (wasPicked && isRight)  { cls = 'answered correct-pick';     overlay = '<div class="photo-overlay">✅</div>'; }
+        else if (wasPicked)        { cls = 'answered wrong-pick';        overlay = '<div class="photo-overlay">❌</div>'; }
+        else if (isRight)          { cls = 'answered reveal-correct';    overlay = '<div class="photo-overlay">✅</div>'; }
+        else                       { cls = 'answered'; }
+    }
+
+    const click = isFB ? '' : `onclick="handleAnswer('${who}')"`;
+
+    return `<div class="choice ${who} ${cls}" ${click}>
+        <div class="photo-wrap">${photoHtml(who)}${overlay}</div>
+        <div class="choice-info">
+            <div class="choice-name">${name}</div>
+            <div class="choice-tagline">${tagline}</div>
+        </div>
+    </div>`;
+}
+
+function progressHtml(filled) {
+    const pct = (filled / Q.length * 100).toFixed(1);
+    const dots = Q.map((q, i) => {
+        let c = 'dot';
+        if (i < answers.length) c += answers[i] === Q[i].who ? ' dot-correct' : ' dot-wrong';
+        else if (i === filled && phase === 'quiz') c += ' dot-current';
+        return `<div class="${c}" title="Q${i+1}"></div>`;
+    }).join('');
+    return `<div class="progress-section">
+        <div class="progress-top">
+            <span>Question ${Math.min(filled+1, Q.length)} of ${Q.length}</span>
+            <span>Score: <strong>${score()}</strong> ✓</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="progress-dots">${dots}</div>
+    </div>`;
+}
+
+function headerHtml() {
+    return `<div class="quiz-header">
+        <h1>🍹 Which Buffett? 💰</h1>
+        <p>Warren or Jimmy — can you tell them apart?</p>
+    </div>`;
+}
+
+function quoteCardHtml(q) {
+    return `<div class="quote-card">
+        <span class="q-mark">"</span>
+        <p class="q-text">${q.text}</p>
+    </div>`;
+}
+
+function attrHtml() {
+    return `<p class="attr">Photos: Wikimedia Commons ·
+        Warren: <a href="https://www.flickr.com/photos/fortunelivemedia/" target="_blank">Fortune Live Media</a>, CC BY-SA 2.0 ·
+        Jimmy: CC BY-SA 3.0 ·
+        Quotes verified via <a href="https://www.brainyquote.com" target="_blank">BrainyQuote</a>,
+        <a href="https://www.goodreads.com" target="_blank">Goodreads</a>,
+        and Berkshire Hathaway annual letters.</p>`;
+}
+
+// ─── SCREENS ───────────────────────────────────────────────────────────────
+function quizScreen() {
+    const qi = answers.length;
+    return headerHtml() + progressHtml(qi) +
+        `<div class="quiz-wrap">
+            ${quoteCardHtml(Q[qi])}
+            <p class="instruction">← Click the Buffett who said it! →</p>
+            <div class="choices">
+                ${choiceCard('jimmy', qi)}
+                ${choiceCard('warren', qi)}
+            </div>
+        </div>` + attrHtml();
+}
+
+function feedbackScreen() {
+    const qi     = answers.length - 1;
+    const q      = Q[qi];
+    const picked = answers[qi];
+    const ok     = picked === q.who;
+    const who    = q.who === 'jimmy' ? 'Jimmy Buffett 🍹' : 'Warren Buffett 💰';
+    const isLast = qi === Q.length - 1;
+
+    return headerHtml() + progressHtml(qi + 1) +
+        `<div class="quiz-wrap">
+            ${quoteCardHtml(q)}
+            <div class="choices">
+                ${choiceCard('jimmy', qi)}
+                ${choiceCard('warren', qi)}
+            </div>
+            <div class="feedback-box ${ok ? 'correct' : 'wrong'}">
+                <div class="fb-verdict">${ok ? '✓ Correct!' : '✗ Oops!'}</div>
+                <div class="fb-author">That was <strong>${who}</strong></div>
+                <div class="fb-context">${q.ctx}</div>
+                <div class="fb-source">📚 ${q.src}</div>
+            </div>
+            <button class="next-btn" onclick="nextQ()">
+                ${isLast ? '🎉 See Your Results!' : 'Next Question →'}
+            </button>
+        </div>` + attrHtml();
+}
+
+function doneScreen() {
+    const s = score(), t = Q.length;
+    const r = rating(s, t);
+    const chips = Q.map((q, i) => {
+        const right = answers[i] === q.who;
+        const icon  = q.who === 'jimmy' ? '🍹' : '💰';
+        return `<div class="answer-chip ${right?'right':'wrong'}" title="${q.text.substring(0,55)}...">${icon} Q${i+1} ${right?'✓':'✗'}</div>`;
+    }).join('');
+
+    return `<div class="done-header">
+        <div class="done-title">🎉 Quiz Complete! 🎉</div>
+        <div class="done-subtitle">The Oracle vs. the Troubadour — the results are in</div>
+    </div>
+    <div class="done-wrap">
+        <div>
+            <div class="score-display">${s}<span style="font-size:0.4em;-webkit-text-fill-color:#999;color:#999"> / ${t}</span></div>
+            <div class="score-label">correct answers</div>
+        </div>
+        <div class="rating-msg">${r.e} ${r.m}</div>
+        <div class="rating-detail">${r.d}</div>
+        <div class="answers-grid">${chips}</div>
+        <div class="share-text-box">
+            <strong>Share text:</strong><br>
+            🍹💰 I got ${s} of ${t} right on "Which Buffett?"<br>
+            Jimmy or Warren — can you beat me?
+        </div>
+        <div class="done-btns">
+            <button class="share-btn" onclick="shareResult()">📤 Share My Score</button>
+            <button class="replay-btn" onclick="replay()">🔄 Play Again</button>
+        </div>
+        <p class="attr" style="margin-top:1rem">
+            Photos via Wikimedia Commons ·
+            Warren: <a href="https://www.flickr.com/photos/fortunelivemedia/" target="_blank">Fortune Live Media</a>, CC BY-SA 2.0 ·
+            Jimmy: CC BY-SA 3.0 ·
+            Quotes verified via <a href="https://www.brainyquote.com" target="_blank">BrainyQuote</a>,
+            <a href="https://www.goodreads.com" target="_blank">Goodreads</a>,
+            and Berkshire Hathaway annual letters.
+        </p>
+    </div>`;
+}
+
+// ─── RENDER ────────────────────────────────────────────────────────────────
+function render() {
+    const root = document.getElementById('root');
+    if      (phase === 'done')     root.innerHTML = doneScreen();
+    else if (phase === 'feedback') root.innerHTML = feedbackScreen();
+    else                           root.innerHTML = quizScreen();
+}
+
+// ─── POPSTATE (back button) ────────────────────────────────────────────────
+window.addEventListener('popstate', () => {
+    answers = []; phase = 'quiz';
+    loadURL();
+    render();
+});
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+loadURL();
+render();
+</script>
+</body>
+</html>
